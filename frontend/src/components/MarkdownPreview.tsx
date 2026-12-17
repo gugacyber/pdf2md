@@ -2,7 +2,7 @@ import { Check, Copy, Download } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
-import type { Components, UrlTransform } from 'react-markdown';
+import type { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { ConversionResponse } from '../types/api';
 import { downloadMarkdownFile } from '../utils/download';
@@ -11,7 +11,7 @@ type ViewMode = 'preview' | 'raw';
 
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 
-export const safeUrlTransform: UrlTransform = (url) => {
+export function safeUrlTransform(url: string): string {
   const normalized = defaultUrlTransform(url).trim();
   if (!normalized) return '';
   if (normalized.startsWith('#')) return normalized;
