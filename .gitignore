@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.local
+
+# Env e segredos
+.env
+.env.*
+!.env.example
+
+# Arquivos de teste / sistema
+*.pdf
+!tests/fixtures/*.pdf
+.DS_Store
+Thumbs.db
