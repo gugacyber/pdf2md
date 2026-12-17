@@ -24,13 +24,13 @@ npm install
 npm run dev
 ```
 
-Acesse `http://localhost:5173`. O Vite redireciona `/api` para `[http://127.0.0.1:8000](http://127.0.0.1:8000)` automaticamente.
+Acesse `http://localhost:5173`. O Vite redireciona `/api` para `http://127.0.0.1:8000` automaticamente.
 
 ## Variáveis de ambiente (Backend)
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `ENV` | `development` | Use `production` para desativar `/docs`, `/redoc` e `/openapi.json` |
-| `CORS_ORIGINS` | `http://localhost:5173,[http://127.0.0.1:5173](http://127.0.0.1:5173)` | Origens permitidas (separadas por vírgula) |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Origens permitidas (separadas por vírgula) |
 | `MAX_UPLOAD_BYTES` | `10485760` | Tamanho máximo do PDF em bytes (10 MiB) |
 | `MAX_PAGES` | `100` | Máximo de páginas permitidas |
 | `MAX_OUTPUT_CHARS` | `2000000` | Máximo de caracteres gerados |
