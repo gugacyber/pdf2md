@@ -3,6 +3,7 @@ import type { FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
 import { DropZone } from './components/DropZone';
 import { MarkdownPreview } from './components/MarkdownPreview';
+import { PrivacySecurityFooter } from './components/PrivacySecurityFooter';
 import { StatusAlert } from './components/StatusAlert';
 import { ApiError, convertPdf } from './services/api';
 import type { ConversionResponse } from './types/api';
@@ -50,8 +51,8 @@ export function App(): ReactElement {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6">
         <header className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
@@ -101,6 +102,8 @@ export function App(): ReactElement {
           {result && <MarkdownPreview result={result} />}
         </div>
       </main>
+
+      <PrivacySecurityFooter />
     </div>
   );
 }
