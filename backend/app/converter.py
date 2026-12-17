@@ -40,9 +40,7 @@ class ConversionResult:
 
 def _is_text_block(block: Any) -> bool:
     return (
-        isinstance(block, dict)
-        and block.get("type") == 0
-        and isinstance(block.get("lines"), list)
+        isinstance(block, dict) and block.get("type") == 0 and isinstance(block.get("lines"), list)
     )
 
 
