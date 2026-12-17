@@ -1,0 +1,32 @@
+changelog:
+exclude:
+labels:
+- ignore-for-release
+categories:
+- title: Segurança
+labels:
+- security
+- title: Novidades
+labels:
+- enhancement
+- feature
+- feat
+- title: Correções
+labels:
+- bug
+- fix
+- title: Dependências
+labels:
+- dependencies
+- title: Outras mudanças
+labels:
+- "*"
+exclude:
+labels:
+- security
+- enhancement
+- feature
+- feat
+- bug
+- fix
+- dependencies
