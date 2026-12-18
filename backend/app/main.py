@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Annotated
 
 from fastapi import FastAPI, File, HTTPException, UploadFile, status
-from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.formparsers import MultiPartParser
@@ -20,7 +18,11 @@ from app.converter import (
     EncryptedPdfError,
     InvalidPdfError,
     PdfLimitError,
-    convert_pdf_bytes,
+)
+from app.isolation import (
+    ConversionProcessError,
+    ConversionTimeoutError,
+    convert_pdf_isolated,
 )
 from app.security import (
     EmptyFileError,
@@ -97,19 +99,24 @@ def create_app(settings: Settings | None = None) -> ASGIApp:
             await file.close()
 
         try:
-            result = await asyncio.wait_for(
-                run_in_threadpool(
-                    convert_pdf_bytes,
-                    pdf_bytes,
-                    max_pages=cfg.max_pages,
-                    max_output_chars=cfg.max_output_chars,
-                ),
-                timeout=cfg.convert_timeout_seconds,
+            result = await convert_pdf_isolated(
+                pdf_bytes,
+                max_pages=cfg.max_pages,
+                max_output_chars=cfg.max_output_chars,
+                timeout_seconds=cfg.convert_timeout_seconds,
+                memory_limit_bytes=cfg.convert_memory_limit_bytes,
+                cpu_limit_seconds=cfg.convert_cpu_limit_seconds,
             )
-        except TimeoutError as exc:
+        except ConversionTimeoutError as exc:
             raise HTTPException(
                 status_code=status.HTTP_504_GATEWAY_TIMEOUT,
-                detail="Tempo limite excedido ao processar o PDF.",
+                detail=str(exc),
+            ) from exc
+        except ConversionProcessError as exc:
+            logger.error("Falha no processo de conversao: %s", type(exc).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Erro interno ao processar o documento.",
             ) from exc
         except EncryptedPdfError as exc:
             raise HTTPException(

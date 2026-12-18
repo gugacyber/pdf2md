@@ -10,6 +10,7 @@ Todas as mudanças relevantes deste projeto seguem [Keep a Changelog](https://ke
 - Preview Markdown não renderiza mais tags `<img>`; imagens aparecem apenas como texto alternativo.
 - Validação mais estrita da resposta da API no frontend (tipos, contadores inteiros não negativos e nome de arquivo não vazio).
 - Rotas de documentação agora são identificadas por correspondência exata (ou subrota) ao aplicar a exceção de CSP em desenvolvimento.
+- Conversão PyMuPDF isolada em subprocesso com timeout com `SIGKILL` real, limites de memória/CPU via `resource` (com fallback em outros sistemas) e tráfego exclusivamente em memória por pipes.
 
 ### Corrigido
 - Limite de caracteres de saída agora considera o Markdown final, incluindo comentários de página e separadores.

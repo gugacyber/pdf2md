@@ -9,6 +9,7 @@ import starlette.formparsers as formparsers
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.isolation import ConversionTimeoutError
 from app.main import create_app
 
 
@@ -106,6 +107,21 @@ def test_convert_rejects_output_over_limit() -> None:
 
     assert response.status_code == 413
     assert "limite" in response.json()["detail"]
+
+
+def test_convert_timeout_isolado_retorna_504(monkeypatch) -> None:
+    async def fake_isolated(*args, **kwargs):
+        raise ConversionTimeoutError("Tempo limite excedido ao processar o PDF.")
+
+    monkeypatch.setattr("app.main.convert_pdf_isolated", fake_isolated)
+    client = TestClient(create_app())
+    response = client.post(
+        "/api/convert",
+        files={"file": ("doc.pdf", _make_pdf_bytes(), "application/pdf")},
+    )
+
+    assert response.status_code == 504
+    assert "Tempo limite" in response.json()["detail"]
 
 
 def test_upload_acima_de_1mib_permanece_em_memoria(monkeypatch) -> None:
