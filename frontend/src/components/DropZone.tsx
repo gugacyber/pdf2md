@@ -50,6 +50,7 @@ export function DropZone({
   const sheetTone = isDragging
     ? 'border-dashed border-accent bg-accent-soft'
     : 'border-rule bg-sheet';
+  const canSubmit = selectedFile !== null && !disabled;
 
   return (
     <div
@@ -57,7 +58,7 @@ export function DropZone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={[
-        'sheet-lift relative rounded-[2px] border p-6 transition-colors sm:p-8',
+        'sheet-lift relative rounded-[2px] border transition-colors',
         sheetTone,
         disabled ? 'opacity-70' : '',
       ].join(' ')}
@@ -77,58 +78,82 @@ export function DropZone({
         aria-describedby={selectedFile ? undefined : hintId}
       />
 
-      {selectedFile ? (
-        <div className="flex min-h-[14rem] flex-col justify-between gap-6">
-          <div className="flex items-start justify-between gap-4">
-            <span className="shrink-0 border border-ink px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.12em] text-ink">
-              PDF
-            </span>
-            <div className="min-w-0 text-right">
-              <p className="break-all font-mono text-sm leading-snug text-ink">{selectedFile.name}</p>
-              <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
-                {formatBytes(selectedFile.size)}
-              </p>
+      <div className="p-6 sm:p-8">
+        {selectedFile ? (
+          <div className="flex min-h-[14rem] flex-col justify-between gap-6">
+            <div className="flex items-start justify-between gap-4">
+              <span className="shrink-0 border border-ink px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.12em] text-ink">
+                PDF
+              </span>
+              <div className="min-w-0 text-right">
+                <p className="break-all font-mono text-sm leading-snug text-ink">
+                  {selectedFile.name}
+                </p>
+                <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
+                  {formatBytes(selectedFile.size)}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4">
+              <label
+                htmlFor={inputId}
+                className="cursor-pointer rounded-[2px] border border-rule-strong bg-sheet px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink"
+              >
+                Trocar arquivo
+              </label>
+              <button
+                type="button"
+                onClick={onRemove}
+                disabled={disabled}
+                className="rounded-[2px] px-2 py-1.5 text-xs font-medium text-ink-muted underline decoration-rule-strong underline-offset-[3px] transition-colors hover:text-accent hover:decoration-accent disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Remover
+              </button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4">
-            <label
-              htmlFor={inputId}
-              className="cursor-pointer rounded-[2px] border border-rule-strong bg-sheet px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink"
+        ) : (
+          <label
+            htmlFor={inputId}
+            className="flex min-h-[14rem] cursor-pointer flex-col items-center justify-center px-2 py-6 text-center"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="mb-5 h-7 w-7 text-ink-muted"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              Trocar arquivo
-            </label>
-            <button
-              type="button"
-              onClick={onRemove}
-              disabled={disabled}
-              className="rounded-[2px] px-2 py-1.5 text-xs font-medium text-ink-muted underline decoration-rule-strong underline-offset-[3px] transition-colors hover:text-accent hover:decoration-accent disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Remover
-            </button>
-          </div>
-        </div>
-      ) : (
-        <label
-          htmlFor={inputId}
-          className="flex min-h-[14rem] cursor-pointer flex-col items-center justify-center px-2 py-6 text-center"
-        >
-          <span className="font-display text-[1.65rem] font-medium leading-tight tracking-[-0.02em] text-ink">
-            Clique para selecionar ou arraste seu PDF aqui
-          </span>
-          <span id={hintId} className="mt-3 font-mono text-[11px] leading-relaxed text-ink-muted sm:text-xs">
-            Somente .pdf · máximo 10 MiB · até 100 páginas
-          </span>
-        </label>
-      )}
+              <path d="M12 16V5" />
+              <path d="m8 9 4-4 4 4" />
+              <path d="M5 15v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" />
+            </svg>
+            <span className="font-display text-[1.65rem] font-medium leading-tight tracking-[-0.02em] text-ink">
+              Clique para selecionar ou arraste seu PDF aqui
+            </span>
+            <span id={hintId} className="mt-3 font-mono text-[11px] leading-relaxed text-ink-muted sm:text-xs">
+              Somente .pdf · máximo 10 MiB · até 100 páginas
+            </span>
+          </label>
+        )}
+      </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule px-6 py-4 sm:px-8">
         <span className="font-mono text-[11px] text-ink-muted">
           {selectedFile ? 'Pronto para converter' : 'Aguardando arquivo'}
         </span>
         <button
           type="submit"
-          disabled={!selectedFile || disabled}
-          className="rounded-[2px] bg-accent px-4 py-2.5 text-sm font-medium text-sheet transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!canSubmit}
+          className={[
+            'rounded-[2px] border px-4 py-2.5 text-sm font-medium transition-colors',
+            canSubmit
+              ? 'border-accent bg-accent text-sheet hover:bg-accent-hover'
+              : 'border-rule bg-tray text-ink-muted',
+            canSubmit ? '' : 'cursor-not-allowed',
+          ].join(' ')}
         >
           Converter para Markdown
         </button>
