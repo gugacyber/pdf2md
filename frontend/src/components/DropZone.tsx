@@ -88,7 +88,7 @@ export function DropZone({
               Clique para selecionar ou arraste seu PDF aqui
             </p>
             <p id={`${inputId}-hint`} className="mt-1 text-xs text-slate-400">
-              Somente .pdf • máximo 10 MB • até 100 páginas • processado em memória
+              Somente .pdf • máximo 10 MiB • até 100 páginas • processado em memória
             </p>
           </>
         )}

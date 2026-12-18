@@ -16,6 +16,9 @@ Todas as mudanças relevantes deste projeto seguem [Keep a Changelog](https://ke
 - Conversão em duas passagens reduz o pico de memória ao não reter todos os blocos do PDF simultaneamente.
 - Nome do arquivo e estado de cópia no frontend tratam falhas e timers corretamente; download não revoga a URL antes do clique ser processado.
 - PDFs com MIME `application/octet-stream` voltam a ser aceitos no frontend, alinhados ao backend.
+- `CONVERT_TIMEOUT_SECONDS` rejeita valores não finitos (`nan`/`inf`) além de zero e negativos.
+- Unidades de tamanho padronizadas como `KiB`/`MiB` na interface, validação e testes (limite de 10 MiB).
+- Tabelas GFM no preview recebem estilos e rolagem horizontal em telas estreitas.
 
 ### Documentação
 - README com comandos de testes e verificações; políticas de segurança e privacidade atualizadas.
