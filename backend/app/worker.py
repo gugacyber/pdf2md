@@ -9,17 +9,50 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
 import json
 import os
 import sys
+from collections.abc import Iterator
 from typing import Any, TextIO
 
 MEMORY_ERROR_DETAIL = "O PDF excede o limite de memoria disponivel para conversao."
 INTERNAL_ERROR_DETAIL = "Erro interno ao processar o documento."
+RESOURCE_ERROR_MARKERS = (
+    "malloc",
+    "realloc",
+    "calloc",
+    "failed to map segment",
+    "cannot allocate memory",
+    "out of memory",
+    "memory",
+)
 
 
 def _error_payload(code: str, detail: str) -> dict[str, Any]:
     return {"ok": False, "error": code, "detail": detail}
+
+
+def _exception_chain(exc: BaseException) -> Iterator[BaseException]:
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        yield current
+        current = current.__cause__ or current.__context__
+
+
+def _is_resource_failure(exc: BaseException) -> bool:
+    """Identifica falhas de alocacao causadas por RLIMIT_AS/MemoryError."""
+    for item in _exception_chain(exc):
+        if isinstance(item, MemoryError):
+            return True
+        if getattr(item, "errno", None) == errno.ENOMEM:
+            return True
+        mensagem = str(item).lower()
+        if any(marker in mensagem for marker in RESOURCE_ERROR_MARKERS):
+            return True
+    return False
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -78,9 +111,9 @@ def apply_resource_limits(
 def _run_conversion(pdf_bytes: bytes, args: argparse.Namespace) -> dict[str, Any]:
     try:
         from app import converter as conv
-    except MemoryError:
-        return _error_payload("resource_limit", MEMORY_ERROR_DETAIL)
-    except Exception:
+    except Exception as exc:
+        if _is_resource_failure(exc):
+            return _error_payload("resource_limit", MEMORY_ERROR_DETAIL)
         return _error_payload("internal", INTERNAL_ERROR_DETAIL)
 
     # Evita que mensagens nativas do MuPDF sejam escritas durante a conversao.
@@ -100,14 +133,11 @@ def _run_conversion(pdf_bytes: bytes, args: argparse.Namespace) -> dict[str, Any
         return _error_payload("limit_exceeded", str(exc))
     except conv.InvalidPdfError as exc:
         return _error_payload("invalid_pdf", str(exc))
-    except MemoryError:
-        return _error_payload("resource_limit", MEMORY_ERROR_DETAIL)
     except conv.ConversionError:
         return _error_payload("conversion_error", "Nao foi possivel converter o arquivo enviado.")
     except Exception as exc:
         # Falhas de alocacao reportadas pelo MuPDF tambem sao tratadas como limite.
-        mensagem = str(exc).lower()
-        if "malloc" in mensagem or "memory" in mensagem:
+        if _is_resource_failure(exc):
             return _error_payload("resource_limit", MEMORY_ERROR_DETAIL)
         return _error_payload("internal", INTERNAL_ERROR_DETAIL)
 
@@ -138,10 +168,11 @@ def main(argv: list[str] | None = None) -> int:
         apply_resource_limits(args.memory_limit_bytes, args.cpu_limit_seconds)
         pdf_bytes = sys.stdin.buffer.read()
         payload = _run_conversion(pdf_bytes, args)
-    except MemoryError:
-        payload = _error_payload("resource_limit", MEMORY_ERROR_DETAIL)
-    except Exception:
-        payload = _error_payload("internal", INTERNAL_ERROR_DETAIL)
+    except Exception as exc:
+        if _is_resource_failure(exc):
+            payload = _error_payload("resource_limit", MEMORY_ERROR_DETAIL)
+        else:
+            payload = _error_payload("internal", INTERNAL_ERROR_DETAIL)
 
     try:
         json.dump(payload, protocol, ensure_ascii=False)
