@@ -166,6 +166,7 @@ describe('App', () => {
     expect(dialog).toHaveAttribute('open');
     expect(within(dialog).getByText(/art\. 18/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/^Metadados de infraestrutura:/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Frankfurt, Alemanha/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: /github\.com\/gugacyber\/pdf2md\/issues/i })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Fechar' })).toHaveFocus();
 

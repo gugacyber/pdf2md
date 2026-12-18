@@ -124,8 +124,9 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps): ReactEleme
               requisição.
             </li>
             <li className="border-l-2 border-rule pl-3">
-              Transferência internacional: servidores desses provedores podem estar fora do Brasil.
-              O país/região exato será indicado aqui quando o host do backend for definido.
+              Transferência internacional: o backend é configurado no Render em Frankfurt, Alemanha
+              (UE). O frontend pode ser entregue pela rede global da Vercel; o PDF segue pelo rewrite
+              até o backend na UE. Se o host mudar, esta política será atualizada.
             </li>
             <li className="border-l-2 border-rule pl-3">
               Uso consciente: não envie documentos com dados sensíveis, sigilosos ou de terceiros

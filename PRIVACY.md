@@ -23,7 +23,9 @@ O aplicativo em si não registra endereço IP, User-Agent ou histórico de naveg
 - **Retenção:** os prazos e as regras de acesso a esses registros são definidos pelos provedores e por quem opera a instância.
 
 ## 4. Transferência internacional
-Os servidores dos provedores de hospedagem podem estar localizados **fora do Brasil**. O país/região exato será indicado nesta política assim que o host público do backend for definido. Até lá, considere que os provedores podem processar metadados técnicos de rede em outras jurisdições, conforme os termos e as salvaguardas de cada fornecedor.
+O backend está configurado para implantação no **Render, região de Frankfurt, Alemanha (União Europeia)**. O frontend é estático e pode ser entregue pela rede global de CDN da Vercel; o PDF é encaminhado pelo rewrite `/api/*` para o backend em Frankfurt. Se o host ou a região do backend mudar, esta política será atualizada.
+
+Ao acessar de outras jurisdições, metadados técnicos de rede (item 3) podem transitar e ser processados nos locais operados por esses provedores, conforme os termos e as salvaguardas de cada fornecedor.
 
 ## 5. Uso consciente
 PDFs podem conter dados pessoais, dados sensíveis, informações sigilosas ou dados de terceiros. **Não envie documentos com essas características sem necessidade e sem uma base legal adequada.** Você é responsável por garantir que tem autorização para tratar o conteúdo enviado.
