@@ -97,6 +97,17 @@ def test_convert_rejects_empty_file() -> None:
     assert response.status_code == 400
 
 
+def test_convert_rejects_output_over_limit() -> None:
+    client = TestClient(create_app(Settings(max_output_chars=10)))
+    response = client.post(
+        "/api/convert",
+        files={"file": ("doc.pdf", _make_pdf_bytes(), "application/pdf")},
+    )
+
+    assert response.status_code == 413
+    assert "limite" in response.json()["detail"]
+
+
 def test_upload_acima_de_1mib_permanece_em_memoria(monkeypatch) -> None:
     rollovers: list[int] = []
 

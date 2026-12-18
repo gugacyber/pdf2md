@@ -44,10 +44,22 @@ def _is_text_block(block: Any) -> bool:
     )
 
 
-def _detect_body_font_size(pages_blocks: list[list[dict[str, Any]]]) -> float:
+def _get_page_blocks(page: Any) -> list[dict[str, Any]]:
+    """Extrai os blocos de texto de uma pagina no formato de dicionario."""
+    page_dict = page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)
+    if not isinstance(page_dict, dict):
+        return []
+    blocks = page_dict.get("blocks", [])
+    if not isinstance(blocks, list):
+        return []
+    return [block for block in blocks if isinstance(block, dict)]
+
+
+def _detect_body_font_size(doc: pymupdf.Document) -> float:
+    """Estima o tamanho de fonte dominante percorrendo as paginas do documento."""
     counter: Counter[float] = Counter()
-    for blocks in pages_blocks:
-        for block in blocks:
+    for page in doc:
+        for block in _get_page_blocks(page):
             if not _is_text_block(block):
                 continue
             for line in block["lines"]:
@@ -154,19 +166,16 @@ def convert_pdf_bytes(
         if doc.page_count > max_pages:
             raise PdfLimitError(f"O PDF excede o limite de {max_pages} paginas.")
 
-        pages_blocks: list[list[dict[str, Any]]] = []
-        for page in doc:
-            page_dict = page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)
-            blocks = page_dict.get("blocks", []) if isinstance(page_dict, dict) else []
-            pages_blocks.append(blocks)
-
-        body_size = _detect_body_font_size(pages_blocks)
+        # Duas passagens: a primeira detecta o tamanho de fonte dominante sem
+        # reter todos os blocos em memoria; a segunda extrai e formata cada pagina.
+        body_size = _detect_body_font_size(doc)
         page_sections: list[str] = []
         total_chars = 0
+        page_separator = "\n\n---\n\n"
 
-        for page_index, blocks in enumerate(pages_blocks, start=1):
+        for page_index, page in enumerate(doc, start=1):
             rendered_blocks: list[str] = []
-            for block in blocks:
+            for block in _get_page_blocks(page):
                 if not _is_text_block(block):
                     continue
                 lines_out: list[str] = []
@@ -179,21 +188,26 @@ def convert_pdf_bytes(
 
                 is_list_or_heading = any(item.startswith(("#", "- ")) for item in lines_out)
                 block_text = "\n".join(lines_out) if is_list_or_heading else " ".join(lines_out)
-                total_chars += len(block_text)
-                if total_chars > max_output_chars:
-                    raise PdfLimitError(
-                        f"O texto extraido excede o limite de {max_output_chars} caracteres."
-                    )
                 rendered_blocks.append(block_text)
 
-            if rendered_blocks:
-                section_body = "\n\n".join(rendered_blocks)
-                if doc.page_count > 1:
-                    page_sections.append(f"<!-- Pagina {page_index} -->\n\n{section_body}")
-                else:
-                    page_sections.append(section_body)
+            if not rendered_blocks:
+                continue
 
-        markdown = "\n\n---\n\n".join(page_sections).strip()
+            section_body = "\n\n".join(rendered_blocks)
+            if doc.page_count > 1:
+                section = f"<!-- Pagina {page_index} -->\n\n{section_body}"
+            else:
+                section = section_body
+
+            # Inclui comentarios de pagina e separadores no limite de saida.
+            total_chars += len(section) + (len(page_separator) if page_sections else 0)
+            if total_chars > max_output_chars:
+                raise PdfLimitError(
+                    f"O texto extraido excede o limite de {max_output_chars} caracteres."
+                )
+            page_sections.append(section)
+
+        markdown = page_separator.join(page_sections).strip()
         warnings: list[str] = []
         if not markdown:
             warnings.append(

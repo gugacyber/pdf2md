@@ -72,3 +72,21 @@ def test_convert_warns_when_no_text_layer() -> None:
     result = convert_pdf_bytes(data)
     assert result.markdown == ""
     assert len(result.warnings) == 1
+
+
+def test_convert_enforces_max_output_chars_including_page_separators() -> None:
+    doc = pymupdf.open()
+    for text in ("Primeira pagina", "Segunda pagina"):
+        page = doc.new_page()
+        page.insert_text((72, 72), text, fontsize=11)
+    data = doc.tobytes()
+    doc.close()
+
+    result = convert_pdf_bytes(data)
+    assert "<!-- Pagina 1 -->" in result.markdown
+    assert "<!-- Pagina 2 -->" in result.markdown
+    exato = convert_pdf_bytes(data, max_output_chars=len(result.markdown))
+    assert exato.markdown == result.markdown
+
+    with pytest.raises(PdfLimitError):
+        convert_pdf_bytes(data, max_output_chars=len(result.markdown) - 1)
