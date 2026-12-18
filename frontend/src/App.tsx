@@ -96,8 +96,8 @@ export function App(): ReactElement {
 
         <div className="mt-6 space-y-4">
           {errorMessage && <StatusAlert variant="error" message={errorMessage} />}
-          {result?.warnings.map((warning) => (
-            <StatusAlert key={warning} variant="warning" message={warning} />
+          {result?.warnings.map((warning, index) => (
+            <StatusAlert key={`${index}-${warning}`} variant="warning" message={warning} />
           ))}
           {result && <MarkdownPreview result={result} />}
         </div>

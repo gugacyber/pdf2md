@@ -1,6 +1,6 @@
-import { Check, Copy, Download } from 'lucide-react';
-import type { ReactElement } from 'react';
-import { useState } from 'react';
+import { AlertTriangle, Check, Copy, Download } from 'lucide-react';
+import type { KeyboardEvent, ReactElement } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import type { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -21,7 +21,7 @@ export function safeUrlTransform(url: string): string {
   } catch {
     return '';
   }
-};
+}
 
 const markdownComponents: Components = {
   h1: ({ children }) => (
@@ -70,24 +70,65 @@ const markdownComponents: Components = {
     ) : (
       <span className="text-slate-300">{children}</span>
     ),
+  // Nao carrega imagens externas no preview: evita requisicoes de rastreamento.
+  img: ({ alt }) =>
+    alt ? <span className="text-sm italic text-slate-400">[Imagem: {alt}]</span> : null,
 };
 
 interface MarkdownPreviewProps {
   readonly result: ConversionResponse;
 }
 
+type CopyState = 'idle' | 'copied' | 'error';
+
 export function MarkdownPreview({ result }: MarkdownPreviewProps): ReactElement {
   const [viewMode, setViewMode] = useState<ViewMode>('preview');
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<CopyState>('idle');
+  const previewTabRef = useRef<HTMLButtonElement>(null);
+  const rawTabRef = useRef<HTMLButtonElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  function selectViewMode(mode: ViewMode, moveFocus = false): void {
+    setViewMode(mode);
+    if (moveFocus) {
+      (mode === 'preview' ? previewTabRef : rawTabRef).current?.focus();
+    }
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    let nextMode: ViewMode;
+    if (event.key === 'Home') {
+      nextMode = 'preview';
+    } else if (event.key === 'End') {
+      nextMode = 'raw';
+    } else {
+      nextMode = viewMode === 'preview' ? 'raw' : 'preview';
+    }
+    selectViewMode(nextMode, true);
+  }
 
   async function handleCopy(): Promise<void> {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
     try {
       await navigator.clipboard.writeText(result.markdown);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopyState('copied');
     } catch {
-      setCopied(false);
+      setCopyState('error');
     }
+    copyTimerRef.current = window.setTimeout(() => setCopyState('idle'), 2000);
   }
 
   return (
@@ -98,12 +139,15 @@ export function MarkdownPreview({ result }: MarkdownPreviewProps): ReactElement 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
         <div role="tablist" aria-label="Modo de visualização" className="flex gap-1 rounded-lg bg-slate-950 p-1">
           <button
+            ref={previewTabRef}
             type="button"
             role="tab"
             id="tab-preview"
             aria-selected={viewMode === 'preview'}
             aria-controls="panel-output"
-            onClick={() => setViewMode('preview')}
+            tabIndex={viewMode === 'preview' ? 0 : -1}
+            onClick={() => selectViewMode('preview')}
+            onKeyDown={handleTabKeyDown}
             className={[
               'rounded-md px-3 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-400',
               viewMode === 'preview'
@@ -114,12 +158,15 @@ export function MarkdownPreview({ result }: MarkdownPreviewProps): ReactElement 
             Pré-visualização
           </button>
           <button
+            ref={rawTabRef}
             type="button"
             role="tab"
             id="tab-raw"
             aria-selected={viewMode === 'raw'}
             aria-controls="panel-output"
-            onClick={() => setViewMode('raw')}
+            tabIndex={viewMode === 'raw' ? 0 : -1}
+            onClick={() => selectViewMode('raw')}
+            onKeyDown={handleTabKeyDown}
             className={[
               'rounded-md px-3 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-400',
               viewMode === 'raw'
@@ -141,17 +188,24 @@ export function MarkdownPreview({ result }: MarkdownPreviewProps): ReactElement 
             onClick={handleCopy}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-emerald-400"
           >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                Copiado
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                Copiar
-              </>
-            )}
+            <span className="inline-flex items-center gap-1.5" aria-live="polite">
+              {copyState === 'copied' ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  Copiado
+                </>
+              ) : copyState === 'error' ? (
+                <>
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  Falha ao copiar
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copiar
+                </>
+              )}
+            </span>
           </button>
           <button
             type="button"
@@ -168,7 +222,8 @@ export function MarkdownPreview({ result }: MarkdownPreviewProps): ReactElement 
         id="panel-output"
         role="tabpanel"
         aria-labelledby={viewMode === 'preview' ? 'tab-preview' : 'tab-raw'}
-        className="max-h-[36rem] overflow-y-auto p-6"
+        tabIndex={0}
+        className="max-h-[36rem] overflow-y-auto p-6 focus-visible:outline-2 focus-visible:outline-emerald-400"
       >
         {result.markdown.length === 0 ? (
           <p className="text-sm text-slate-400">Nenhum conteúdo textual foi extraído.</p>
