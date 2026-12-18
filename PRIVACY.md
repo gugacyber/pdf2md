@@ -3,7 +3,7 @@
 Este documento descreve como o **pdf2md** trata os arquivos e dados enviados durante a conversão.
 
 ## 1. Nenhum armazenamento de documentos
-- **Processamento em memória:** os arquivos PDF enviados para `POST /api/convert` são lidos em chunks diretamente para a memória (até o limite configurado em `MAX_UPLOAD_BYTES`, padrão 10 MiB) e processados via PyMuPDF sem gravação em disco pela aplicação.
+- **Processamento em memória:** os arquivos PDF enviados para `POST /api/convert` são lidos em chunks diretamente para a memória (até o limite configurado em `MAX_UPLOAD_BYTES`, padrão 10 MiB), com o buffer do parser multipart configurado para não transbordar para disco dentro do limite aceito, e processados via PyMuPDF sem gravação em disco pela aplicação.
 - **Sem banco de dados ou fila persistente:** nem o PDF original nem o Markdown gerado são armazenados pelo backend após o envio da resposta HTTP.
 - **Download local no navegador:** a geração do arquivo `.md` ocorre no lado do cliente via `Blob` e `URL.createObjectURL`, com revogação imediata da URL temporária.
 
@@ -18,6 +18,7 @@ Este documento descreve como o **pdf2md** trata os arquivos e dados enviados dur
 - O cabeçalho `Content-Security-Policy` definido em `frontend/index.html` restringe conexões (`connect-src 'self'`), scripts (`script-src 'self'`) e fontes (`font-src 'self'`), evitando envio automático de dados para domínios externos.
 - A tag `<meta name="referrer" content="no-referrer" />` e o header HTTP `Referrer-Policy: no-referrer` impedem o vazamento da URL de origem.
 - Links presentes dentro de um PDF convertido são renderizados apenas para os protocolos `http:`, `https:` e `mailto:` (além de âncoras `#`), abertos em nova aba com `rel="noopener noreferrer"` apenas se a pessoa clicar.
+- Imagens Markdown não são carregadas no preview: são exibidas apenas como texto alternativo, impedindo requisições automáticas a servidores externos.
 
 ## 4. Deploy público e responsabilidades (ex.: LGPD)
 O **pdf2md** foi desenhado com foco em minimização de dados para uso local ou auto-hospedado. Caso você disponibilize uma instância pública para terceiros:

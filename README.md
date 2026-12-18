@@ -26,6 +26,29 @@ npm run dev
 
 Acesse `http://localhost:5173`. O Vite redireciona `/api` para `http://127.0.0.1:8000` automaticamente.
 
+## Testes e verificações
+
+### Backend
+```bash
+cd backend
+source .venv/bin/activate
+ruff check app tests
+ruff format --check app tests
+bandit -c pyproject.toml -r app
+pip-audit
+pytest -v
+```
+
+### Frontend
+```bash
+cd frontend
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm audit --audit-level=high
+```
+
 ## Variáveis de ambiente (Backend)
 | Variável | Padrão | Descrição |
 |---|---|---|

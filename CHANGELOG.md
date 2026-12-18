@@ -2,6 +2,24 @@
 
 Todas as mudanças relevantes deste projeto seguem [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Segurança
+- Uploads aceitos permanecem em memória: o limiar do `SpooledTemporaryFile` do parser multipart agora acompanha o limite máximo do corpo da requisição.
+- Parsing multipart restrito a exatamente 1 arquivo e 0 campos extras.
+- Preview Markdown não renderiza mais tags `<img>`; imagens aparecem apenas como texto alternativo.
+- Validação mais estrita da resposta da API no frontend (tipos, contadores inteiros não negativos e nome de arquivo não vazio).
+- Rotas de documentação agora são identificadas por correspondência exata (ou subrota) ao aplicar a exceção de CSP em desenvolvimento.
+
+### Corrigido
+- Limite de caracteres de saída agora considera o Markdown final, incluindo comentários de página e separadores.
+- Conversão em duas passagens reduz o pico de memória ao não reter todos os blocos do PDF simultaneamente.
+- Nome do arquivo e estado de cópia no frontend tratam falhas e timers corretamente; download não revoga a URL antes do clique ser processado.
+- PDFs com MIME `application/octet-stream` voltam a ser aceitos no frontend, alinhados ao backend.
+
+### Documentação
+- README com comandos de testes e verificações; políticas de segurança e privacidade atualizadas.
+
 ## [0.1.0] - 2026-12-16
 
 ### Adicionado
