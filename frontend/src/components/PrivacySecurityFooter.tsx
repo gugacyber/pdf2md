@@ -29,7 +29,7 @@ export function PrivacySecurityFooter(): ReactElement {
             </h2>
             <ul className="space-y-1.5 text-xs leading-relaxed text-slate-400">
               <li>Validação real do PDF (%PDF-), limite de 10 MB / 100 páginas e bloqueio de arquivos com senha.</li>
-              <li>Preview protegido contra XSS: sem HTML bruto e links externos restritos a http, https e mailto.</li>
+              <li>Preview protegido contra XSS: sem HTML bruto, imagens externas não carregadas e links restritos a http, https e mailto.</li>
               <li>Cabeçalhos restritivos (CSP e no-referrer) e nome de download sanitizado.</li>
             </ul>
           </section>

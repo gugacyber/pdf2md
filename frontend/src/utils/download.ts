@@ -17,5 +17,6 @@ export function downloadMarkdownFile(markdown: string, filename: string): void {
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  // Adia a revogação para não cancelar downloads iniciados de forma assíncrona.
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
 }
