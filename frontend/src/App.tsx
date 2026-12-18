@@ -1,23 +1,50 @@
-import { FileCode2, Loader2, ShieldCheck } from 'lucide-react';
 import type { FormEvent, ReactElement } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ColophonFooter } from './components/ColophonFooter';
+import { ConvertingSheet } from './components/ConvertingSheet';
 import { DropZone } from './components/DropZone';
 import { MarkdownPreview } from './components/MarkdownPreview';
-import { PrivacySecurityFooter } from './components/PrivacySecurityFooter';
+import { Masthead } from './components/Masthead';
+import { PrivacyDialog } from './components/PrivacyDialog';
+import { RawMarkdownPane } from './components/RawMarkdownPane';
+import { SpecLedger } from './components/SpecLedger';
 import { StatusAlert } from './components/StatusAlert';
+import { StudioToolbar } from './components/StudioToolbar';
+import type { ViewMode } from './components/StudioToolbar';
 import { ApiError, convertPdf } from './services/api';
 import type { ConversionResponse } from './types/api';
+import { useIsDesktop } from './utils/responsive';
 import { validatePdfFile } from './utils/validation';
 
 export function App(): ReactElement {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isConverting, setIsConverting] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [result, setResult] = useState<ConversionResponse | null>(null);
+  const [durationMs, setDurationMs] = useState(0);
+  const [viewMode, setViewMode] = useState<ViewMode>('preview');
+  const [wrapLines, setWrapLines] = useState(false);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+  const intakeHeadingRef = useRef<HTMLHeadingElement>(null);
+  const shouldFocusIntakeRef = useRef(false);
+  const isDesktop = useIsDesktop();
+  const activeViewMode: ViewMode = viewMode === 'split' && !isDesktop ? 'preview' : viewMode;
+
+  useEffect(() => {
+    if (result === null && shouldFocusIntakeRef.current) {
+      shouldFocusIntakeRef.current = false;
+      intakeHeadingRef.current?.focus();
+    }
+  }, [result]);
 
   function handleFileSelect(file: File): void {
     setErrorMessage(null);
     setResult(null);
+    setDurationMs(0);
+    setStartedAt(null);
+    setViewMode('preview');
+    setWrapLines(false);
 
     const validationError = validatePdfFile(file);
     if (validationError) {
@@ -28,17 +55,33 @@ export function App(): ReactElement {
     setSelectedFile(file);
   }
 
+  function handleRemove(): void {
+    setSelectedFile(null);
+    setErrorMessage(null);
+    setResult(null);
+    setDurationMs(0);
+    setStartedAt(null);
+    setViewMode('preview');
+    setWrapLines(false);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!selectedFile || isConverting) return;
 
+    const start = performance.now();
+    setStartedAt(start);
     setIsConverting(true);
     setErrorMessage(null);
     setResult(null);
 
     try {
       const converted = await convertPdf(selectedFile);
+      const elapsed = performance.now() - start;
       setResult(converted);
+      setDurationMs(elapsed);
+      setViewMode('preview');
+      setWrapLines(false);
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         setErrorMessage(error.message);
@@ -47,63 +90,133 @@ export function App(): ReactElement {
       }
     } finally {
       setIsConverting(false);
+      setStartedAt(null);
     }
   }
 
-  return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6">
-        <header className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Processamento em memória • sem HTML bruto
-            </div>
-            <h1 className="flex items-center gap-2.5 text-3xl font-bold tracking-tight text-slate-50">
-              <FileCode2 className="h-7 w-7 text-emerald-400" aria-hidden="true" />
-              pdf2md
-            </h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Converta documentos PDF em Markdown limpo, preservando títulos, listas e ênfase.
-            </p>
-          </div>
-        </header>
+  function handleNewPdf(): void {
+    shouldFocusIntakeRef.current = true;
+    setResult(null);
+    setSelectedFile(null);
+    setErrorMessage(null);
+    setDurationMs(0);
+    setStartedAt(null);
+    setViewMode('preview');
+    setWrapLines(false);
+  }
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <DropZone
-            selectedFile={selectedFile}
-            disabled={isConverting}
-            onFileSelect={handleFileSelect}
+  function openPrivacy(): void {
+    setIsPrivacyOpen(true);
+  }
+
+  function closePrivacy(): void {
+    setIsPrivacyOpen(false);
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <Masthead onOpenPrivacy={openPrivacy} />
+
+      {result ? (
+        <>
+          <StudioToolbar
+            result={result}
+            durationMs={durationMs}
+            viewMode={activeViewMode}
+            onViewModeChange={setViewMode}
+            wrapLines={wrapLines}
+            onWrapLinesChange={setWrapLines}
+            onNewPdf={handleNewPdf}
           />
 
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={!selectedFile || isConverting}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-emerald-400"
-            >
-              {isConverting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Convertendo...
-                </>
-              ) : (
-                'Converter para Markdown'
+          <main className="flex-1 pb-10">
+            {result.warnings.length > 0 && (
+              <div className="mx-auto max-w-[1440px] space-y-2 px-4 pt-4 sm:px-6">
+                {result.warnings.map((warning, index) => (
+                  <StatusAlert key={`${index}-${warning}`} variant="warning" message={warning} />
+                ))}
+              </div>
+            )}
+
+            <div className="mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-6">
+              {activeViewMode === 'preview' && (
+                <div
+                  id="panel-preview"
+                  role="tabpanel"
+                  aria-labelledby="tab-preview"
+                  tabIndex={0}
+                  className="focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <MarkdownPreview markdown={result.markdown} layout="solo" />
+                </div>
               )}
-            </button>
+              {activeViewMode === 'raw' && (
+                <div
+                  id="panel-raw"
+                  role="tabpanel"
+                  aria-labelledby="tab-raw"
+                  tabIndex={0}
+                  className="focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <RawMarkdownPane markdown={result.markdown} wrapLines={wrapLines} />
+                </div>
+              )}
+              {activeViewMode === 'split' && (
+                <div
+                  id="panel-split"
+                  role="tabpanel"
+                  aria-labelledby="tab-split"
+                  tabIndex={0}
+                  className="grid grid-cols-1 gap-4 focus-visible:outline-2 focus-visible:outline-accent lg:grid-cols-2"
+                >
+                  <MarkdownPreview markdown={result.markdown} layout="split" />
+                  <RawMarkdownPane markdown={result.markdown} wrapLines={wrapLines} />
+                </div>
+              )}
+            </div>
+          </main>
+        </>
+      ) : (
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-10 sm:px-6 sm:pt-14 lg:pt-20">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-5">
+              <h1
+                ref={intakeHeadingRef}
+                tabIndex={-1}
+                className="font-display text-[clamp(2.25rem,4vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.025em] text-ink outline-none"
+              >
+                PDF para Markdown, sem rastros.
+              </h1>
+              <p className="mt-5 max-w-md font-sans text-[15px] leading-relaxed text-ink-muted">
+                A estrutura do documento — títulos, listas, ênfase e tabelas GFM — é extraída em
+                memória e limpa contra HTML e scripts.
+              </p>
+              <SpecLedger />
+            </div>
+
+            <form onSubmit={handleSubmit} className="min-w-0 lg:col-span-7">
+              {isConverting && startedAt !== null ? (
+                <ConvertingSheet startedAt={startedAt} />
+              ) : (
+                <DropZone
+                  selectedFile={selectedFile}
+                  disabled={isConverting}
+                  onFileSelect={handleFileSelect}
+                  onRemove={handleRemove}
+                />
+              )}
+              {errorMessage && (
+                <div className="mt-4">
+                  <StatusAlert variant="error" message={errorMessage} />
+                </div>
+              )}
+            </form>
           </div>
-        </form>
+        </main>
+      )}
 
-        <div className="mt-6 space-y-4">
-          {errorMessage && <StatusAlert variant="error" message={errorMessage} />}
-          {result?.warnings.map((warning, index) => (
-            <StatusAlert key={`${index}-${warning}`} variant="warning" message={warning} />
-          ))}
-          {result && <MarkdownPreview result={result} />}
-        </div>
-      </main>
-
-      <PrivacySecurityFooter />
+      <ColophonFooter onOpenPrivacy={openPrivacy} />
+      <PrivacyDialog open={isPrivacyOpen} onClose={closePrivacy} />
     </div>
   );
 }
