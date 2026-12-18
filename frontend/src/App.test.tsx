@@ -164,7 +164,9 @@ describe('App', () => {
 
     const dialog = screen.getByRole('dialog', { name: /privacidade & segurança/i });
     expect(dialog).toHaveAttribute('open');
-    expect(within(dialog).getByText(/logs da api/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/art\. 18/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Metadados de infraestrutura:/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: /github\.com\/gugacyber\/pdf2md\/issues/i })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Fechar' })).toHaveFocus();
 
     await user.keyboard('{Escape}');

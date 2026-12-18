@@ -104,16 +104,32 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps): ReactEleme
           </h3>
           <ul className="mt-3 space-y-2.5 font-sans text-sm leading-relaxed text-ink-muted">
             <li className="border-l-2 border-rule pl-3">
-              Processamento em memória: PDFs e resultados não são salvos em disco ou banco.
+              O aplicativo não armazena o PDF em disco ou banco, não cria contas e não usa cookies,
+              localStorage, analytics ou rastreadores.
             </li>
             <li className="border-l-2 border-rule pl-3">
-              Sem cookies, analytics, armazenamento local ou rastreadores.
+              O PDF enviado é usado apenas para gerar o Markdown solicitado e é descartado da memória
+              ao fim da requisição.
             </li>
             <li className="border-l-2 border-rule pl-3">
-              Download do arquivo .md gerado localmente no seu navegador.
+              O download do arquivo .md acontece localmente no seu navegador.
             </li>
             <li className="border-l-2 border-rule pl-3">
-              Logs da API registram apenas métricas numéricas, sem nome ou texto do PDF.
+              Logs do backend registram apenas métricas numéricas da conversão (bytes, páginas e
+              caracteres), sem nome ou conteúdo do PDF.
+            </li>
+            <li className="border-l-2 border-rule pl-3">
+              Metadados de infraestrutura: na versão hospedada, a Vercel (frontend) e o provedor da
+              API podem processar IP, User-Agent, horário e rota para entregar e proteger a
+              requisição.
+            </li>
+            <li className="border-l-2 border-rule pl-3">
+              Transferência internacional: servidores desses provedores podem estar fora do Brasil.
+              O país/região exato será indicado aqui quando o host do backend for definido.
+            </li>
+            <li className="border-l-2 border-rule pl-3">
+              Uso consciente: não envie documentos com dados sensíveis, sigilosos ou de terceiros
+              sem necessidade e base legal.
             </li>
           </ul>
         </section>
@@ -126,6 +142,9 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps): ReactEleme
             Segurança
           </h3>
           <ul className="mt-3 space-y-2.5 font-sans text-sm leading-relaxed text-ink-muted">
+            <li className="border-l-2 border-rule pl-3">
+              Conversão em subprocesso isolado, com limites de CPU/RAM e timeout.
+            </li>
             <li className="border-l-2 border-rule pl-3">
               Validação real do PDF (%PDF-), limite de 10 MiB / 100 páginas e bloqueio de arquivos com
               senha.
@@ -141,8 +160,39 @@ export function PrivacyDialog({ open, onClose }: PrivacyDialogProps): ReactEleme
         </section>
       </div>
 
+      <section
+        aria-labelledby="lgpd-rights-title"
+        className="border-t border-rule bg-tray px-5 py-5 sm:px-6"
+      >
+        <h3
+          id="lgpd-rights-title"
+          className="font-display text-xl font-medium tracking-[-0.01em] text-ink"
+        >
+          Direitos do titular (LGPD)
+        </h3>
+        <p className="mt-3 font-sans text-sm leading-relaxed text-ink-muted">
+          A LGPD (art. 18) garante direitos como confirmação, acesso, correção, anonimização,
+          eliminação, portabilidade e informação sobre compartilhamento. Como o pdf2md não mantém
+          PDFs nem perfil de usuário, não há base persistida para consultar ou excluir. Pedidos
+          sobre metadados de infraestrutura devem ser dirigidos aos provedores de hospedagem.
+        </p>
+        <p className="mt-3 font-sans text-sm leading-relaxed text-ink-muted">
+          Contato do projeto: abra uma issue em{' '}
+          <a
+            href="https://github.com/gugacyber/pdf2md/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-accent underline decoration-1 underline-offset-[3px] hover:text-accent-hover"
+          >
+            github.com/gugacyber/pdf2md/issues
+          </a>
+          . Para vulnerabilidades, use o reporte privado descrito em{' '}
+          <span className="font-mono text-[0.9em]">SECURITY.md</span>.
+        </p>
+      </section>
+
       <div className="border-t border-rule px-5 py-3 font-mono text-[11px] text-ink-muted sm:px-6">
-        Subprocesso isolado em memória · sem HTML bruto · sem rastreamento externo.
+        Subprocesso isolado em memória · sem HTML bruto · sem cookies ou analytics no aplicativo.
       </div>
     </dialog>
   );
