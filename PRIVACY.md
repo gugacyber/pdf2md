@@ -3,7 +3,7 @@
 Este documento descreve como o **pdf2md** trata os arquivos e dados enviados durante a conversão.
 
 ## 1. Nenhum armazenamento de documentos
-- **Processamento em memória:** os arquivos PDF enviados para `POST /api/convert` são lidos em chunks diretamente para a memória (até o limite configurado em `MAX_UPLOAD_BYTES`, padrão 10 MiB), com o buffer do parser multipart configurado para não transbordar para disco dentro do limite aceito, e processados via PyMuPDF sem gravação em disco pela aplicação.
+- **Processamento em memória:** os arquivos PDF enviados para `POST /api/convert` são lidos em chunks diretamente para a memória (até o limite configurado em `MAX_UPLOAD_BYTES`, padrão 10 MiB), com o buffer do parser multipart configurado para não transbordar para disco dentro do limite aceito. A conversão via PyMuPDF roda em um subprocesso isolado (`python -m app.worker`) que recebe o PDF por `stdin` e devolve o Markdown por `stdout`, usando apenas pipes em memória e sem gravar arquivos temporários em disco.
 - **Sem banco de dados ou fila persistente:** nem o PDF original nem o Markdown gerado são armazenados pelo backend após o envio da resposta HTTP.
 - **Download local no navegador:** a geração do arquivo `.md` ocorre no lado do cliente via `Blob` e `URL.createObjectURL`, com revogação imediata da URL temporária.
 

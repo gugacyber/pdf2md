@@ -14,7 +14,7 @@ import pytest
 from app import isolation
 from app.converter import InvalidPdfError, PdfLimitError
 from app.isolation import ConversionTimeoutError, convert_pdf_isolated
-from app.worker import apply_resource_limits
+from app.worker import _is_resource_failure, apply_resource_limits
 
 
 def _make_pdf_bytes() -> bytes:
@@ -66,6 +66,15 @@ def test_convert_pdf_isolated_reports_resource_kill(monkeypatch) -> None:
 
     with pytest.raises(PdfLimitError):
         asyncio.run(convert_pdf_isolated(_make_pdf_bytes(), timeout_seconds=5))
+
+
+def test_convert_pdf_isolated_works_from_other_cwd(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    result = asyncio.run(convert_pdf_isolated(_make_pdf_bytes(), timeout_seconds=10))
+
+    assert result.page_count == 1
+    assert "# Documento Isolado" in result.markdown
 
 
 def test_convert_pdf_isolated_rejects_non_finite_timeout() -> None:
@@ -120,3 +129,28 @@ def test_apply_resource_limits_skips_when_disabled() -> None:
     apply_resource_limits(0, 0, resource_module=fake)
 
     assert fake.calls == []
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        MemoryError(),
+        RuntimeError("code=2: realloc (6144 bytes) failed"),
+        ImportError("libmupdf.so: failed to map segment from shared object"),
+        OSError(12, "Cannot allocate memory"),
+        ValueError("erro qualquer"),
+    ],
+)
+def test_is_resource_failure_detects_allocation_errors(exc: BaseException) -> None:
+    esperado = not isinstance(exc, ValueError)
+    assert _is_resource_failure(exc) is esperado
+
+
+def test_is_resource_failure_checks_exception_cause() -> None:
+    try:
+        try:
+            raise ImportError("failed to map segment from shared object")
+        except ImportError as cause:
+            raise ModuleNotFoundError("No module named 'mupdf'") from cause
+    except ModuleNotFoundError as outer:
+        assert _is_resource_failure(outer)
