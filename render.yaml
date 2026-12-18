@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: pdf2md-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ENV
+        value: production
+      - key: MAX_UPLOAD_BYTES
+        value: "10485760"
+      - key: MAX_PAGES
+        value: "100"
+      - key: MAX_OUTPUT_CHARS
+        value: "2000000"
+      - key: CONVERT_TIMEOUT_SECONDS
+        value: "20"
+      # O worker usa RLIMIT_AS (espaço de endereçamento virtual). Teste um PDF
+      # grande no Render Free e reduza este valor se houver OOM no container.
+      - key: CONVERT_MEMORY_LIMIT_BYTES
+        value: "536870912"
+      - key: CONVERT_CPU_LIMIT_SECONDS
+        value: "20"
+      # O frontend na Vercel usa rewrite same-origin para /api/*; CORS não é
+      # necessário nesse fluxo. Defina CORS_ORIGINS apenas para chamadas diretas.
