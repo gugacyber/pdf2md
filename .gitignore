@@ -23,3 +23,6 @@ frontend/coverage/
 !tests/fixtures/*.pdf
 .DS_Store
 Thumbs.db
+
+# Vercel
+.vercel/
