@@ -185,7 +185,7 @@ export function App(): ReactElement {
                 tabIndex={-1}
                 className="font-display text-[clamp(2.25rem,4vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.025em] text-ink outline-none"
               >
-                PDF para Markdown, sem rastros.
+                PDF para Markdown, <span className="whitespace-nowrap">sem rastros.</span>
               </h1>
               <p className="mt-5 max-w-md font-sans text-[15px] leading-relaxed text-ink-muted">
                 A estrutura do documento — títulos, listas, ênfase e tabelas GFM — é extraída em
