@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
 const SPEC_ROWS: readonly (readonly [string, string])[] = [
-  ['Processamento', '100% em RAM'],
+  ['Conversão', '100% em RAM'],
   ['Isolamento', 'Subprocesso (CPU/RAM)'],
   ['Limites', '10 MiB · 100 páginas'],
   ['Saída', 'GFM · sem HTML / <img>'],
