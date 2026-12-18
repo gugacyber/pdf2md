@@ -57,7 +57,9 @@ npm audit --audit-level=high
 | `MAX_UPLOAD_BYTES` | `10485760` | Tamanho máximo do PDF em bytes (10 MiB) |
 | `MAX_PAGES` | `100` | Máximo de páginas permitidas |
 | `MAX_OUTPUT_CHARS` | `2000000` | Máximo de caracteres gerados |
-| `CONVERT_TIMEOUT_SECONDS` | `20` | Timeout da resposta de conversão em segundos |
+| `CONVERT_TIMEOUT_SECONDS` | `20` | Timeout da conversão em segundos (mata o subprocesso) |
+| `CONVERT_MEMORY_LIMIT_BYTES` | `536870912` | Limite de memória virtual do subprocesso (512 MiB; `resource` em POSIX) |
+| `CONVERT_CPU_LIMIT_SECONDS` | `20` | Limite de CPU do subprocesso em segundos (`resource` em POSIX) |
 
 ## Segurança
 Consulte [SECURITY.md](SECURITY.md) para detalhes do modelo de ameaças e controles aplicados.

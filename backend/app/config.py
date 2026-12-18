@@ -48,6 +48,8 @@ class Settings:
     max_pages: int = 100
     max_output_chars: int = 2_000_000
     convert_timeout_seconds: float = 20.0
+    convert_memory_limit_bytes: int = 512 * 1024 * 1024
+    convert_cpu_limit_seconds: int = 20
 
     @property
     def is_production(self) -> bool:
@@ -63,4 +65,8 @@ def get_settings() -> Settings:
         max_pages=_parse_positive_int("MAX_PAGES", 100),
         max_output_chars=_parse_positive_int("MAX_OUTPUT_CHARS", 2_000_000),
         convert_timeout_seconds=_parse_positive_float("CONVERT_TIMEOUT_SECONDS", 20.0),
+        convert_memory_limit_bytes=_parse_positive_int(
+            "CONVERT_MEMORY_LIMIT_BYTES", 512 * 1024 * 1024
+        ),
+        convert_cpu_limit_seconds=_parse_positive_int("CONVERT_CPU_LIMIT_SECONDS", 20),
     )

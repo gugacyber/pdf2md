@@ -13,8 +13,7 @@ Para informações sobre tratamento de documentos, logs e ausência de rastreame
 - **Headers HTTP e CORS:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (exceto nas rotas exatas de docs em desenvolvimento) e CORS restrito via `CORSMiddleware` externo (preservado mesmo em respostas `413`).
 - **Modo produção (`ENV=production`):** desativa `/docs`, `/redoc` e `/openapi.json`.
 
-### Limitação conhecida
-A extração roda em threadpool protegida por `asyncio.wait_for`. Isso evita travar o event loop e garante timeout na resposta HTTP, mas não interrompe instantaneamente um travamento nativo dentro da biblioteca C (MuPDF). Em produção pública, recomenda-se isolar a conversão em worker/processo com limites de memória/CPU do SO ou container.
+- **Isolamento de processo:** a conversão PyMuPDF roda em subprocesso dedicado (`python -m app.worker`), comunicando-se apenas por pipes stdin/stdout — sem arquivos temporários, mantendo o PDF integralmente em memória. Em timeout, cancelamento ou excesso de CPU, o processo filho é encerrado com `SIGKILL` e aguardado pelo pai. Em Linux/POSIX, o worker aplica `RLIMIT_AS` (padrão 512 MiB) e `RLIMIT_CPU` (padrão 20 s) via módulo `resource`; em plataformas sem esses recursos, o timeout por relógio no processo pai continua valendo.
 
 ### Frontend (React + TypeScript)
 - **Anti-XSS:** renderização via `react-markdown` + `remark-gfm` **sem** `rehype-raw` e sem `dangerouslySetInnerHTML`.
