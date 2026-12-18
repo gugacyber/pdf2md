@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { safeUrlTransform } from './components/MarkdownPreview';
 import { sanitizeDownloadFilename } from './utils/download';
-import { validatePdfFile } from './utils/validation';
+import { formatBytes, validatePdfFile } from './utils/validation';
 
 describe('segurança de utilitários', () => {
   it('bloqueia protocolos perigosos em URLs do Markdown', () => {
@@ -30,6 +30,15 @@ describe('segurança de utilitários', () => {
     });
     expect(validatePdfFile(file)).toBeNull();
   });
+
+  it('usa unidades binárias consistentes (KiB/MiB) na validação e formatação', () => {
+    expect(formatBytes(1536)).toBe('1.5 KiB');
+    expect(formatBytes(10 * 1024 * 1024)).toBe('10.00 MiB');
+    const file = new File(['%PDF-1.7'], 'limite.pdf', { type: 'application/pdf' });
+    expect(validatePdfFile(file)).toBeNull();
+    Object.defineProperty(file, 'size', { value: 11 * 1024 * 1024 });
+    expect(validatePdfFile(file)).toMatch(/10 MiB/);
+  });
 });
 
 describe('App', () => {
@@ -48,7 +57,7 @@ describe('App', () => {
     expect(submit).toBeDisabled();
   });
 
-  it('rejeita arquivos maiores que 10 MB', async () => {
+  it('rejeita arquivos maiores que 10 MiB', async () => {
     const user = userEvent.setup({ applyAccept: false });
     render(<App />);
 
@@ -57,7 +66,7 @@ describe('App', () => {
     Object.defineProperty(hugeFile, 'size', { value: 11 * 1024 * 1024 });
     await user.upload(input, hugeFile);
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/limite máximo de 10 MB/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/limite máximo de 10 MiB/i);
   });
 
   it('converte PDF e renderiza Markdown sem executar HTML embutido', async () => {
@@ -66,7 +75,7 @@ describe('App', () => {
       new Response(
         JSON.stringify({
           markdown:
-            '# Título\n\n<script>alert(1)</script>\n\n[link](javascript:alert(1))\n\n![Rastreador](https://evil.example/pixel.png)',
+            '# Título\n\n<script>alert(1)</script>\n\n[link](javascript:alert(1))\n\n![Rastreador](https://evil.example/pixel.png)\n\n| Nome | Valor |\n| --- | --- |\n| A | 1 |',
           filename: 'relatorio.md',
           page_count: 1,
           char_count: 68,
@@ -87,6 +96,9 @@ describe('App', () => {
     expect(document.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(screen.getByText('[Imagem: Rastreador]')).toBeInTheDocument();
     expect(document.querySelector('img')).toBeNull();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Nome' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'A' })).toBeInTheDocument();
 
     const rawTab = screen.getByRole('tab', { name: 'Código .md' });
     await user.click(rawTab);

@@ -56,6 +56,24 @@ const markdownComponents: Components = {
       {children}
     </pre>
   ),
+  table: ({ children }) => (
+    <div className="mb-4 overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm text-slate-300">
+        {children}
+      </table>
+    </div>
+  ),
+  thead: ({ children }) => (
+    <thead className="border-b border-slate-700 text-slate-200">{children}</thead>
+  ),
+  tbody: ({ children }) => <tbody className="divide-y divide-slate-800">{children}</tbody>,
+  tr: ({ children }) => <tr className="align-top">{children}</tr>,
+  th: ({ children }) => (
+    <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-100">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => <td className="px-3 py-2 leading-relaxed">{children}</td>,
   hr: () => <hr className="my-6 border-slate-800" />,
   a: ({ href, children }) =>
     href ? (

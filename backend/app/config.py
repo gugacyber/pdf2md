@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 
@@ -27,6 +28,9 @@ def _parse_positive_float(env_name: str, default: float) -> float:
     if raw is None:
         return default
     value = float(raw)
+    if not math.isfinite(value):
+        msg = f"{env_name} deve ser um numero finito."
+        raise ValueError(msg)
     if value <= 0:
         msg = f"{env_name} deve ser maior que zero."
         raise ValueError(msg)
