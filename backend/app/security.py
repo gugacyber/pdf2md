@@ -22,6 +22,11 @@ SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
 
 
+def _is_docs_path(path: str) -> bool:
+    """Retorna True apenas para as rotas de documentacao e subrotas delas."""
+    return any(path == docs or path.startswith(f"{docs}/") for docs in DOCS_PATHS)
+
+
 class UploadValidationError(ValueError):
     """Erro de validacao de entrada no upload."""
 
@@ -90,7 +95,7 @@ class SecurityHeadersMiddleware:
             return
 
         path = str(scope.get("path", ""))
-        is_docs_path = self.docs_enabled and path.startswith(DOCS_PATHS)
+        is_docs_path = self.docs_enabled and _is_docs_path(path)
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":

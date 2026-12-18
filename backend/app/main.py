@@ -10,6 +10,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from starlette.formparsers import MultiPartParser
 from starlette.types import ASGIApp
 
 from app import __version__
@@ -52,6 +53,12 @@ class ConvertResponse(BaseModel):
 def create_app(settings: Settings | None = None) -> ASGIApp:
     cfg = settings or get_settings()
     docs_enabled = not cfg.is_production
+    max_body_bytes = cfg.max_upload_bytes + MULTIPART_OVERHEAD_BYTES
+
+    # O parser multipart do Starlette usa SpooledTemporaryFile e, por padrao,
+    # grava em disco arquivos acima de 1 MiB. Elevamos o limiar para o tamanho
+    # maximo aceito no corpo da requisicao para manter o PDF apenas em memoria.
+    MultiPartParser.spool_max_size = max(MultiPartParser.spool_max_size, max_body_bytes)
 
     fastapi_app = FastAPI(
         title="pdf2md API",
@@ -59,7 +66,9 @@ def create_app(settings: Settings | None = None) -> ASGIApp:
         docs_url="/docs" if docs_enabled else None,
         redoc_url="/redoc" if docs_enabled else None,
         openapi_url="/openapi.json" if docs_enabled else None,
-        max_body_size=cfg.max_upload_bytes + MULTIPART_OVERHEAD_BYTES,
+        max_body_size=max_body_bytes,
+        # A rota aceita exatamente um arquivo e nenhum campo de texto extra.
+        form_limits={"max_files": 1, "max_fields": 0, "max_part_size": 0},
     )
 
     @fastapi_app.get("/api/health", response_model=HealthResponse)
